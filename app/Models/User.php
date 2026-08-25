@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'phone', 'profile_photo_path', 'password'])]
+#[Fillable(['name', 'email', 'phone', 'role', 'profile_photo_path', 'password'])]
 #[Hidden(['password', 'remember_token'])]
 /**
  * Model pengguna aplikasi, termasuk anggota dan admin perpustakaan.
