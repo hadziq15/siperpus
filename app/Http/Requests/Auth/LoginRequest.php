@@ -12,6 +12,20 @@ use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
 {
+    protected $id_type;
+
+    protected function prepareForValidation()
+    {
+        if (filter_var($this->input('id_user'), FILTER_VALIDATE_EMAIL)) {
+            $this->id_type = 'email';
+        } else {
+            $this->id_type = 'phone';
+        }
+        $this->merge([
+            $this->id_type => $this->input('id_user')
+        ]);
+    }
+
     /**
      * Determine if the user is authorized to make this request.
      */
@@ -28,7 +42,7 @@ class LoginRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => ['required', 'string', 'email'],
+            $this->id_type => ['required', 'string'],
             'password' => ['required', 'string'],
         ];
     }
@@ -42,11 +56,11 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        if (! Auth::attempt($this->only('email', 'password'), $this->boolean('remember'))) {
+        if (! Auth::attempt($this->only($this->id_type, 'password'), $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey());
 
             throw ValidationException::withMessages([
-                'email' => trans('auth.failed'),
+                $this->id_type => trans('auth.failed'),
             ]);
         }
 
@@ -69,7 +83,7 @@ class LoginRequest extends FormRequest
         $seconds = RateLimiter::availableIn($this->throttleKey());
 
         throw ValidationException::withMessages([
-            'email' => trans('auth.throttle', [
+            $this->id_type => trans('auth.throttle', [
                 'seconds' => $seconds,
                 'minutes' => ceil($seconds / 60),
             ]),
@@ -81,6 +95,10 @@ class LoginRequest extends FormRequest
      */
     public function throttleKey(): string
     {
-        return Str::transliterate(Str::lower($this->string('email')).'|'.$this->ip());
+        return Str::transliterate(
+            $this->id_type . '|' .
+                Str::lower($this->string('id_user')) . '|' .
+                $this->ip()
+        );
     }
 }
